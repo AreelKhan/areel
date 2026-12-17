@@ -1,28 +1,45 @@
 ---
 import "../styles/global.css";
-import Footer from "../components/Footer.astro";
-import Navbar from "../components/Navbar.astro";
 
 interface Props {
 	title: string;
 }
 
 const { title } = Astro.props;
+// Pacific time, so an evening publish doesn't show tomorrow's date
+const built = new Date();
+const timeZone = "America/Los_Angeles";
+const updated = built.toLocaleDateString("en-US", {
+	month: "long",
+	day: "numeric",
+	year: "numeric",
+	timeZone,
+});
+const year = built.toLocaleDateString("en-US", { year: "numeric", timeZone });
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}/favicon.svg`} />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" />
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}/favicon.svg`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Tinos only loads where Times New Roman is missing (Android, Linux). -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&display=swap" />
+    <slot name="head" />
     <title>{title}</title>
   </head>
-  <body class="bg-[#0f0f1a] text-gray-200 min-h-screen antialiased">
-    <Navbar />
-    <slot />
-    <Footer />
+  <body>
+    <div class="page">
+      <main>
+        <slot />
+      </main>
+      <footer>
+        <p>Last updated {updated}.<br />© {year} Areel Khan. All rights reserved (probably).</p>
+      </footer>
+    </div>
   </body>
 </html>

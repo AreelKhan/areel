@@ -1,8 +1,176 @@
-@import "tailwindcss";
-@plugin "@tailwindcss/typography";
+:root {
+	color-scheme: light dark;
+	--bg: #fff;
+	--ink: #141414;
+	--dim: #6b6b6b;
+	--link: #0000ee;
+	--seen: #551a8b;
+	--rule: #c8c8c8;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #141414;
+		--ink: #e6e4df;
+		--dim: #9b9890;
+		--link: #8fb0ff;
+		--seen: #c7a6ff;
+		--rule: #3a3a3a;
+	}
+}
 
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font:
+		19px / 1.6 "Times New Roman",
+		Tinos,
+		Times,
+		serif;
+}
+.page {
+	max-width: 34em;
+	margin: 0 auto;
+	padding: clamp(32px, 8vw, 88px) 20px 48px;
+}
+
+a {
+	color: var(--link);
+	text-underline-offset: 0.12em;
+}
+a:visited {
+	color: var(--seen);
+}
+a:hover {
+	text-decoration-thickness: 2px;
+}
+
+h1 {
+	font-size: clamp(36px, 8vw, 50px);
+	line-height: 1.05;
+	letter-spacing: -0.01em;
+	margin: 0 0 0.75em;
+}
+h1.post {
+	font-size: clamp(30px, 6vw, 40px);
+	margin-bottom: 0.2em;
+}
+h2 {
+	font-size: 1.2em;
+	margin: 2.2em 0 0.6em;
+}
+p {
+	margin: 0 0 1em;
+}
+.back {
+	margin: 0 0 1.5em;
+	font-size: 0.85em;
+}
+.meta {
+	margin: 0 0 2em;
+	font-style: italic;
+	color: var(--dim);
+}
+
+article h2,
+article h3 {
+	font-size: 1.15em;
+	margin: 2em 0 0.5em;
+}
+article ul,
+article ol {
+	padding-left: 1.5em;
+}
+article li {
+	margin: 0 0 0.5em;
+}
+article hr {
+	border: 0;
+	border-top: 1px solid var(--rule);
+	margin: 2em 0;
+}
+article code {
+	font:
+		0.82em ui-monospace,
+		Menlo,
+		Consolas,
+		monospace;
+}
+article pre {
+	overflow-x: auto;
+}
+article img,
+article video {
+	max-width: 100%;
+}
+article sup {
+	line-height: 0;
+}
 .katex-display {
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+.dialog p {
+	margin: 0 0 0.75em;
+}
+.dialog .reply {
+	text-align: right;
+}
+.footnote {
+	margin-top: 2em;
+	font-size: 0.85em;
+	color: var(--dim);
+}
+
+.posts,
+.links {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+.posts li {
+	display: grid;
+	grid-template-columns: 5.5em minmax(0, 1fr);
+	gap: 0 1em;
+	margin: 0 0 0.75em;
+}
+.posts time {
+	color: var(--dim);
+}
+.posts small {
+	display: block;
+	color: var(--dim);
+	font-style: italic;
+	font-size: 0.85em;
+}
+.links li {
+	margin: 0 0 0.3em;
+}
+.links span {
+	display: inline-block;
+	width: 5.5em;
+	color: var(--dim);
+}
+
+footer {
+	margin-top: 3em;
+	padding-top: 1em;
+	border-top: 1px solid var(--rule);
+	color: var(--dim);
+	font-size: 0.85em;
+}
+
+@media (max-width: 480px) {
+	body {
+		font-size: 18px;
+	}
+	.posts li {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.posts time {
+		font-size: 0.85em;
+	}
 }

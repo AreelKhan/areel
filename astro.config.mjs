@@ -1,20 +1,26 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
 
-import tailwindcss from '@tailwindcss/vite';
-import mdx from '@astrojs/mdx';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import mdx from "@astrojs/mdx";
+import { defineConfig } from "astro/config";
+import rehypeKatex from "rehype-katex";
+import remarkMath from "remark-math";
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://areelkhan.github.io',
-  base: '/areel',
-  vite: {
-    plugins: [tailwindcss()]
-  },
-  integrations: [mdx({
-    remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeKatex],
-  })]
+	site: "https://areelkhan.github.io",
+	base: "/areel",
+	// These pages were folded into the home page; keep old links working.
+	redirects: {
+		"/writings": "/areel/#writings",
+		"/contact": "/areel/#elsewhere",
+		"/projects": "/areel/",
+		"/projects/wt": "/areel/",
+		"/projects/medchat": "/areel/",
+	},
+	integrations: [
+		mdx({
+			remarkPlugins: [remarkMath],
+			rehypePlugins: [rehypeKatex],
+		}),
+	],
 });

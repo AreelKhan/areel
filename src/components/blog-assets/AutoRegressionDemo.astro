@@ -21,44 +21,34 @@ const { prompt = defaultPrompt, tokens = defaultTokens } =
 	Astro.props as LoopDemoProps;
 ---
 
-<div
-  id="loop-demo"
-  class="not-prose"
-  data-config={JSON.stringify({ prompt, tokens })}
->
-  <div class="rounded-lg border border-black/15 bg-neutral-100 p-3 dark:border-white/20 dark:bg-neutral-900">
-    <div class="mb-2 flex items-center justify-between gap-2 text-xs text-black/60 dark:text-white/60">
-      <div class="flex items-center gap-2">
-        <button id="btnPlay" class="rounded border border-black/15 px-2 py-1 text-black dark:border-white/20 dark:text-white">Play</button>
-        <button id="btnStep" class="rounded border border-black/15 px-2 py-1 text-black dark:border-white/20 dark:text-white">Step</button>
-        <button id="btnReset" class="rounded border border-black/15 px-2 py-1 text-black dark:border-white/20 dark:text-white">Reset</button>
-      </div>
-      <div id="status" class="tabular-nums">0/{tokens.length}</div>
-    </div>
-
-    <div class="grid gap-3">
-      <div id="panelInput" class="rounded-md border border-black/10 bg-white px-3 py-2 font-mono text-[12px] leading-relaxed text-black/85 dark:border-white/10 dark:bg-neutral-800 dark:text-white/85">
-        <div class="text-black/50 dark:text-white/50">LLM sees</div>
-        <div id="inputText" class="whitespace-pre-wrap break-words">{prompt}</div>
-      </div>
-
-      <div class="mx-auto flex items-center gap-3 text-xs text-black/60 dark:text-white/60">
-        <div class="h-[1px] w-20 bg-black/20 dark:bg-white/20"></div>
-        <div id="panelLLM" class="grid place-content-center rounded-md border border-black/15 bg-neutral-50 px-3 py-1.5 text-black dark:border-white/20 dark:bg-neutral-800/60 dark:text-white">LLM</div>
-        <div class="h-[1px] w-20 bg-black/20 dark:bg-white/20"></div>
-      </div>
-
-      <div id="panelOutput" class="rounded-md border border-black/15 bg-neutral-50 px-3 py-2 font-mono text-[13px] text-black dark:border-white/20 dark:bg-neutral-800/60 dark:text-white">
-        <span class="text-black/60 dark:text-white/60">LLM returns:</span>
-        <span id="outputToken" class="ml-2"></span>
-      </div>
-    </div>
+<div id="loop-demo" class="demo" data-config={JSON.stringify({ prompt, tokens })}>
+  <div class="controls">
+    <button id="btnPlay" type="button">Play</button>
+    <button id="btnStep" type="button">Step</button>
+    <button id="btnReset" type="button">Reset</button>
+    <span id="status">0/{tokens.length}</span>
   </div>
+  <div id="panelInput" class="panel mono">
+    <div class="label">LLM sees</div>
+    <div id="inputText">{prompt}</div>
+  </div>
+  <div class="arrow"><span id="panelLLM" class="panel">LLM</span></div>
+  <div id="panelOutput" class="panel mono"><span class="label">LLM returns:</span> <span id="outputToken"></span></div>
 
   <style>
-    .active-ring { box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.7); }
+    .demo { margin: 2em 0; padding: 0.8em 1.1em; border: 1px solid var(--rule); font-size: 0.9em; }
+    .controls { display: flex; gap: 0.5em; align-items: center; margin-bottom: 0.8em; }
+    #status { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; }
+    .panel { display: block; padding: 0.4em 0.7em; border: 1px solid var(--rule); }
+    .mono { font: 0.85em/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+    #inputText { white-space: pre-wrap; }
+    .label { color: var(--dim); }
+    .arrow { display: flex; justify-content: center; margin: 0.6em 0; }
+    .arrow .panel { display: inline-block; }
+    .active-ring { box-shadow: 0 0 0 2px var(--link); }
     .pulse { animation: ar-pulse 0.8s ease-in-out infinite; }
     @keyframes ar-pulse { 0%, 100% { opacity: .5 } 50% { opacity: 1 } }
+    @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
   </style>
 
   <script is:inline>

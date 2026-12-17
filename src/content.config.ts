@@ -11,21 +11,7 @@ const writings = defineCollection({
 		readTime: z.string(),
 		featured: z.boolean().default(false),
 		relatedWritings: z.array(z.string()).optional(),
-		project: z.string().optional(),
 	}),
 });
 
-const projects = defineCollection({
-	loader: glob({ pattern: "**/*.mdx", base: "./src/content/projects" }),
-	schema: z.object({
-		title: z.string(),
-		description: z.string(),
-		tags: z.array(z.string()),
-		featured: z.boolean().default(false),
-		color: z.enum(["purple", "indigo"]),
-		github: z.string().optional(),
-		demo: z.string().optional(),
-	}),
-});
-
-export const collections = { writings, projects };
+export const collections = { writings };
