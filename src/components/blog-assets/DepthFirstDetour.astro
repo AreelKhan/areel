@@ -1,0 +1,325 @@
+<reading-detour id="depth-first-detour">
+  <div class="still">
+    AlphaFold predicts how <em>proteins</em> fold using patterns in related <em>sequences</em>.
+  </div>
+  <div class="scrub" role="slider" tabindex="0" aria-label="Animation position" hidden>
+    <span class="track"><span class="fill"></span></span>
+    <span class="thumb"></span>
+  </div>
+  <button type="button" hidden aria-label="Pause animation">
+    <canvas aria-hidden="true"></canvas>
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+      <path class="pause" d="M8 5v14M16 5v14" />
+      <path class="play" d="M6 4l13 8-13 8z" />
+      <path class="replay" d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
+    </svg>
+  </button>
+  <span class="description">
+    Looking up “proteins” leads to polymers, monomers, molecules, atoms, nuclei,
+    protons and quarks. The view pulls back to reveal a single path down the
+    left edge of a tree of unexplored definitions.
+  </span>
+</reading-detour>
+
+<style>
+  reading-detour {
+    --unknown: #bd2e35;
+    --path: #a15a00;
+    --branch: #617387;
+    display: block;
+    margin: 1.5em 0;
+    scroll-margin-top: max(10px, 50vh - 185px);
+    container-type: inline-size;
+  }
+  :global(:root[data-theme="dark"]) reading-detour {
+    --unknown: #ff756e;
+    --path: #ffcf74;
+    --branch: #9aadc4;
+  }
+  .still, canvas {
+    display: block;
+    width: 100%;
+    height: clamp(320px, 100cqi, 370px);
+  }
+  canvas {
+    mask-image: linear-gradient(transparent, black 4%, black 96%, transparent);
+  }
+  /* A 20px grab area around a 2px line; the negative margins keep the line
+     exactly where the top of the animation starts. */
+  .scrub {
+    --p: 0;
+    position: relative;
+    z-index: 1;
+    height: 20px;
+    margin: -9px 0;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .scrub:focus-visible {
+    outline: 1px dotted var(--dim);
+  }
+  .track {
+    position: absolute;
+    top: 9px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--rule);
+    transition: top .12s, height .12s;
+  }
+  .fill {
+    display: block;
+    width: calc(var(--p) * 100%);
+    height: 100%;
+    background: var(--dim);
+  }
+  .thumb {
+    position: absolute;
+    top: 5px;
+    left: calc(var(--p) * 100% - 5px);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--dim);
+    opacity: 0;
+    transition: opacity .12s;
+  }
+  .scrub:focus-visible .track, .scrub[data-dragging] .track {
+    top: 8px;
+    height: 4px;
+  }
+  .scrub:focus-visible .thumb, .scrub[data-dragging] .thumb {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    .scrub:hover .track { top: 8px; height: 4px; }
+    .scrub:hover .thumb { opacity: 1; }
+  }
+  .still {
+    align-content: center;
+    text-align: center;
+  }
+  em {
+    color: var(--unknown);
+  }
+  button {
+    position: relative;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    border: 0;
+    padding: 0;
+    width: 100%;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not([hidden]) {
+    display: block;
+  }
+  button:focus-visible {
+    outline: 1px dotted var(--dim);
+  }
+  svg {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    fill: none;
+    stroke: var(--dim);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    opacity: 0;
+    transition: opacity .16s;
+  }
+  path { display: none; }
+  [data-state="running"] .pause, [data-state="paused"] .play, [data-state="ended"] .replay {
+    display: block;
+  }
+  button:focus-visible svg, button:not([data-state="running"]) svg {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    button:hover svg { opacity: 1; }
+  }
+  .description {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+</style>
+
+<script>
+  import { createScene, duration } from "./reading-tree";
+
+  // The scene opens on a blank canvas, so fading the finished tree out
+  // before restarting makes the loop seamless.
+  const hold = 2.5;
+  const fade = 0.8;
+  const cycle = duration + hold;
+
+  class ReadingDetour extends HTMLElement {
+    private cleanup?: () => void;
+
+    connectedCallback() {
+      const button = this.querySelector("button");
+      const canvas = this.querySelector("canvas");
+      const scrub = this.querySelector<HTMLElement>(".scrub");
+      if (!button || !canvas || !scrub) return;
+      const context = canvas.getContext("2d");
+      if (!context) return;
+
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      let elapsed = reduced.matches ? duration : 0;
+      let paused = reduced.matches;
+      let inView = false;
+      let frame = 0;
+      let previous = 0;
+      let dragging = false;
+      let second = -1;
+      let paint: ((seconds: number) => void) | undefined;
+      const render = () => {
+        const shown = Math.min(elapsed, duration);
+        paint?.(shown);
+        scrub.style.setProperty("--p", String(shown / duration));
+        canvas.style.opacity = String(Math.min(1, (cycle - elapsed) / fade));
+        // Screen readers announce every change to a focused slider, so only once a second.
+        if (Math.floor(shown) !== second) {
+          second = Math.floor(shown);
+          scrub.setAttribute("aria-valuenow", String(second));
+          scrub.setAttribute("aria-valuetext", `${second} of ${duration} seconds`);
+        }
+      };
+      const layout = () => {
+        const { width, height } = canvas.getBoundingClientRect();
+        if (!width || !height) return;
+        const ratio = Math.min(devicePixelRatio || 1, 3);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        paint = createScene(context, width, height, getComputedStyle(this));
+        render();
+      };
+
+      const update = () => {
+        cancelAnimationFrame(frame);
+        const ended = paused && elapsed >= duration;
+        button.dataset.state = ended ? "ended" : paused ? "paused" : "running";
+        const action = ended ? "Replay" : paused ? "Resume" : "Pause";
+        button.setAttribute("aria-label", action + " depth-first search animation");
+        if (paused || dragging || !inView || document.hidden) return;
+        previous = performance.now();
+        frame = requestAnimationFrame(tick);
+      };
+
+      const tick = (now: number) => {
+        elapsed += Math.max(0, now - previous) / 1000;
+        previous = now;
+        if (elapsed >= cycle) elapsed = 0;
+        render();
+        frame = requestAnimationFrame(tick);
+      };
+
+      const toggle = () => {
+        if (paused && elapsed >= duration) elapsed = 0;
+        paused = !paused;
+        render();
+        update();
+      };
+      const seek = (seconds: number) => {
+        elapsed = Math.max(0, Math.min(duration, seconds));
+        render();
+        update();
+      };
+      const pointer = (event: PointerEvent) => {
+        const { left, width } = scrub.getBoundingClientRect();
+        seek(((event.clientX - left) / width) * duration);
+      };
+      const grab = (event: PointerEvent) => {
+        if (event.button) return;
+        scrub.setPointerCapture(event.pointerId);
+        scrub.dataset.dragging = "";
+        dragging = true;
+        pointer(event);
+      };
+      const drag = (event: PointerEvent) => {
+        if (dragging) pointer(event);
+      };
+      const release = () => {
+        if (!dragging) return;
+        dragging = false;
+        delete scrub.dataset.dragging;
+        update();
+      };
+      const steps: Record<string, number> = {
+        ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5,
+      };
+      const key = (event: KeyboardEvent) => {
+        const shown = Math.min(elapsed, duration);
+        if (event.key === "Home") seek(0);
+        else if (event.key === "End") seek(duration);
+        else if (event.key in steps) seek(shown + steps[event.key]);
+        else return;
+        event.preventDefault();
+      };
+      const motion = () => {
+        if (reduced.matches) {
+          elapsed = duration;
+          paused = true;
+          render();
+          update();
+        }
+      };
+      const visibility = new IntersectionObserver(([entry]) => {
+        // On short landscape screens the whole diagram may not fit at once.
+        inView = entry.intersectionRatio >= .65 ||
+          entry.intersectionRect.height >= innerHeight * .75;
+        update();
+      }, { threshold: [0, .25, .5, .65, .75, 1] });
+      const size = new ResizeObserver(layout);
+      // The canvas reads its colors once per layout, so redraw when the theme flips.
+      const theme = new MutationObserver(layout);
+      this.querySelector(".still")?.remove();
+      button.hidden = false;
+      scrub.hidden = false;
+      scrub.setAttribute("aria-valuemin", "0");
+      scrub.setAttribute("aria-valuemax", String(duration));
+      layout();
+      update();
+      visibility.observe(canvas);
+      size.observe(canvas);
+      button.addEventListener("click", toggle);
+      const listening = new AbortController();
+      const { signal } = listening;
+      scrub.addEventListener("pointerdown", grab, { signal });
+      scrub.addEventListener("pointermove", drag, { signal });
+      scrub.addEventListener("pointerup", release, { signal });
+      scrub.addEventListener("pointercancel", release, { signal });
+      scrub.addEventListener("lostpointercapture", release, { signal });
+      scrub.addEventListener("keydown", key, { signal });
+      theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+      reduced.addEventListener("change", motion);
+      document.addEventListener("visibilitychange", update);
+      document.fonts.addEventListener("loadingdone", layout);
+      this.cleanup = () => {
+        cancelAnimationFrame(frame);
+        size.disconnect();
+        visibility.disconnect();
+        button.removeEventListener("click", toggle);
+        listening.abort();
+        theme.disconnect();
+        reduced.removeEventListener("change", motion);
+        document.removeEventListener("visibilitychange", update);
+        document.fonts.removeEventListener("loadingdone", layout);
+      };
+    }
+
+    disconnectedCallback() {
+      this.cleanup?.();
+    }
+  }
+
+  if (!customElements.get("reading-detour")) customElements.define("reading-detour", ReadingDetour);
+</script>
