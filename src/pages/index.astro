@@ -41,10 +41,7 @@ const links = [
     {posts.map((post) => (
       <li>
         <time datetime={post.data.date.toISOString().slice(0, 10)}>{month(post.data.date)}</time>
-        <span>
-          <a href={`${base}/writings/${post.id}`}>{post.data.title}</a>
-          {post.data.description && <small>{post.data.description}</small>}
-        </span>
+        <a href={`${base}/writings/${post.id}`}>{post.data.title}</a>
       </li>
     ))}
   </ul>
