@@ -1,0 +1,203 @@
+---
+import "./figures.css";
+const { sample } = Astro.props;
+const t4 = sample === "t4";
+---
+<figure class="folding scatter" id={sample+"-pairs"} data-sample={sample}>
+  <div class="row">
+    <span class="title">{t4?"T4 lysozyme":"SPICE-Protein"}</span>
+    {t4 && <span class="muted">7 chains · 21 pairs</span>}
+  </div>
+  <div class="chart">
+    <div class="ylabel">Structure similarity ↑</div>
+    <div class="plane">
+      <svg width="100%" height="100%" aria-hidden="true"></svg>
+      {t4 ? <span class="flag">One letter apart</span> : (
+        <div class="quadrants">
+          {["Similar shapes", "Different shapes"].map(shape =>
+            ["Different chains", "Similar chains"].map(chain =>
+              <div class="quadrant">
+                <strong></strong>
+                <span>{chain}</span>
+                <span>{shape}</span>
+              </div>
+            )
+          )}
+        </div>
+      )}
+      <span class="ring" hidden></span>
+    </div>
+    <div class="xlabel">Sequence similarity →</div>
+  </div>
+  <figcaption>
+    <div><b class="ids"></b><span class="numbers"></span></div>
+    <a class="inspect" href="#compare">View in 3D ↓</a>
+  </figcaption>
+  {!t4 && <div class="note muted">Scores of 0.5 or higher are considered similar</div>}
+</figure>
+<style>
+.chart{position:relative;padding:1.75rem 1.2rem 0 4.5rem;font-size:.875rem}
+.plane{position:relative;height:clamp(195px,45vw,304px);isolation:isolate}
+svg{overflow:visible;cursor:crosshair;position:absolute;inset:0;touch-action:pan-y}
+.ylabel{position:absolute;top:44%;left:0;writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg)}
+.xlabel{text-align:center;margin:2.05rem 0 1rem}
+#spice-pairs{border-top:0;padding-top:0}
+#spice-pairs .plane{height:clamp(305px,62vw,390px)}
+.quadrants{
+  display:grid;
+  position:absolute;
+  inset:0;
+  grid-template-columns:var(--split) 1fr;
+  grid-template-rows:var(--split-y) 1fr;
+  align-items:center;
+  pointer-events:none;
+}
+.quadrant{
+  display:flex;
+  flex-direction:column;
+  text-align:center;
+  font-size:clamp(.69rem,2.2vw,.86rem);
+  line-height:1.4;
+  width:max-content;
+  justify-self:center;
+}
+.quadrant:nth-child(odd){justify-self:end;margin-right:10%}
+.quadrant:nth-child(-n+2){position:relative;top:9%}
+.quadrant strong{
+  font:clamp(1.5rem,5vw,2rem)/1.1 "Times New Roman",Tinos,serif;
+  color:var(--a);
+  margin-bottom:4px;
+}
+.quadrant:last-child strong{color:var(--dim)}
+.note{font-size:.8rem;line-height:1.5;margin-top:.8rem}
+#spice-pairs .plane :global(.cutoff){font-weight:650;color:var(--ink)}
+@media(max-width:540px){
+  #spice-pairs .chart{padding-left:2rem}
+  #spice-pairs .ylabel{position:static;transform:none;writing-mode:horizontal-tb;margin-bottom:1rem}
+  .quadrant:nth-child(odd){margin-right:6%}
+  .quadrant:nth-child(-n+2){top:10%}
+  .note{font-size:.76rem}
+}
+@media(max-width:360px){
+  .quadrant{font-size:10px}
+  .quadrant:nth-child(odd){margin-right:4%}
+  .quadrant:nth-child(3){position:relative;top:6%}
+  .quadrant:first-child{top:12.5%}
+  .numbers{font-size:10.5px}
+  #spice-pairs .chart{padding-left:1.65rem;padding-right:.65rem}
+}
+.flag,.ring{position:absolute;pointer-events:none}
+.ring{width:18px;height:18px;border:1.6px solid currentColor;border-radius:100%;transform:translate(-50%,-50%)}
+.flag{font-size:.78rem;color:var(--b);line-height:1.15;background:var(--bg);padding:2px 4px;white-space:nowrap}
+.plane :global(.tick){position:absolute;pointer-events:none;color:var(--dim);font:12px var(--sans)}
+.plane :global(.xt){top:calc(100% + 8px);transform:translateX(-50%)}
+.plane :global(.yt){right:calc(100% + 10px);transform:translateY(-50%)}
+figcaption{display:flex;align-items:center;justify-content:space-between;gap:.6rem;background:var(--panel);padding:12px 14px;border-radius:6px;min-height:54px}
+.ids{font-weight:560}
+.numbers{color:var(--dim);margin-left:1rem}
+.inspect{white-space:nowrap;color:var(--a);font-weight:550}
+@media(max-width:620px){
+ .numbers{margin:2px 0 0;display:block;font-size:.72rem}
+ .chart{font-size:12px;padding-left:3.5rem;padding-right:1rem}
+ .plane :global(.tick){font-size:10px}.flag{font-size:11px}
+ figcaption{padding:10px 8px}
+}
+</style>
+<script>
+import { scores,index } from "./data";
+async function plot(figure:HTMLElement){
+ const {ids,scores:table,t4}=await scores;
+ const tight=figure.dataset.sample==='t4';
+ const plane=figure.querySelector<HTMLElement>('.plane')!;
+ const svg=plane.querySelector("svg")!;
+ const ring=plane.querySelector<HTMLElement>('.ring')!;
+ const flag=plane.querySelector<HTMLElement>('.flag');
+ const link=figure.querySelector<HTMLAnchorElement>('a')!;
+ const points:{a:string,b:string,s:number,t:number,x:number,y:number}[]=[];
+ const X=(v:number)=>tight?(v-.975)/.025:(v+.2)/1.2;
+ const Y=(v:number)=>(1-v)/(tight?.003:1);
+ const lo=tight?0:t4, hi=tight?t4:ids.length;
+ for(let i=lo;i<hi;i++)for(let j=i+1;j<hi;j++){
+   const [s,t]=table[index(ids.length,i,j)];
+   points.push({a:ids[i],b:ids[j],s,t,x:X(s),y:Y(t)});
+ }
+ const cutoff=0.5;
+ if (!tight) {
+   plane.style.setProperty('--split',X(cutoff)*100+'%');
+   plane.style.setProperty('--split-y',Y(cutoff)*100+'%');
+   const counts=[0,0,0,0];
+   for (const p of points) counts[(p.t>=cutoff?0:2)+(p.s>=cutoff?1:0)]++;
+   plane.querySelectorAll('.quadrant strong').forEach((label,i)=>{
+     label.textContent=counts[i].toLocaleString('en-US');
+   });
+ }
+ const focus=tight?points.find(p=>p.a==='3C7Y' && p.b==='3CDR'):undefined;
+ type Point=typeof points[number];
+ let current=focus;
+ function show(p:Point|undefined){
+   current=p;
+   if(!p){
+     ring.hidden=true;
+     figure.querySelector('.ids')!.textContent='Select a dot to compare two chains.';
+     figure.querySelector('.numbers')!.textContent='';
+     link.textContent='Explore in 3D ↓';
+     link.removeAttribute('aria-label');
+     return;
+   }
+   link.textContent='View in 3D ↓';
+   ring.style.left=p.x*100+'%';ring.style.top=p.y*100+'%';ring.hidden=p===focus;
+   figure.querySelector('.ids')!.textContent=p.a+' × '+p.b;
+   figure.querySelector('.numbers')!.textContent='Sequence '+p.s.toFixed(4)+' · Shape '+p.t.toFixed(4);
+   link.setAttribute('aria-label','View '+p.a+' and '+p.b+' in 3D');
+ }
+ function render(){
+   const w=plane.clientWidth,h=plane.clientHeight;
+   if(!w||!h)return;
+   plane.querySelectorAll('.tick').forEach(t=>t.remove());
+   let marks='';
+   function axis(values:number[],horizontal:boolean){
+     for(const value of values){
+       const v=horizontal?X(value)*w:Y(value)*h;
+       const label=document.createElement('span');
+       label.className='tick '+(horizontal?'xt':'yt');
+       label.style[horizontal?'left':'top']=v+'px';
+       label.textContent=value.toFixed(tight?3:1).replace('-','−');
+       plane.append(label);
+       const d=horizontal?'M'+v+' 0v'+h:'M0 '+v+'h'+w;
+       if(!tight && value===cutoff){
+         label.classList.add('cutoff');
+         marks+='<path d="'+d+'" stroke="var(--dim)" stroke-dasharray="5 4" stroke-width="1.2"/>';
+       }else marks+='<path d="'+d+'" stroke="var(--line)"/>';
+     }
+   }
+   const thin=w<335;
+   axis(tight?(thin?[.975,.985,.995]:[.975,.98,.985,.99,.995,1]):[-.2,0,cutoff,1],true);
+   axis(tight?[.997,.998,.999,1]:[0,cutoff,1],false);
+   const circle=(p:Point,r:number)=>'<circle cx="'+(p.x*w).toFixed(2)+'" cy="'+(p.y*h).toFixed(2)+'" r="'+r+'"/>';
+   marks+='<g fill="var(--a)" fill-opacity="'+(tight?1:.4)+'">'+points.filter(p=>p!==focus).map(p=>circle(p,tight?(thin?3.3:4.5):(thin?1.6:2.15))).join('')+'</g>';
+   if(flag && focus){
+     const x=focus.x*w,y=focus.y*h;
+     const endX=x+.06*w, endY=y+.34*h;
+     flag.style.right='1%';flag.style.top=(endY+3)+'px';
+     marks+='<path d="M'+x+' '+y+'L'+endX+' '+endY+'" stroke="var(--b)"/>';
+     marks+='<g fill="var(--b)" stroke="var(--bg)" stroke-width="1.5">'+circle(focus,5.8)+'</g>';
+   }
+   svg.innerHTML=marks;
+ }
+ function nearest(event:MouseEvent){
+    const r=svg.getBoundingClientRect();
+    let nearest:Point|undefined, dist=18;
+    for(const p of points){
+      const d=Math.hypot(p.x*r.width-event.clientX+r.left,p.y*r.height-event.clientY+r.top);
+      if(d<dist){dist=d;nearest=p}
+    }
+    return nearest;
+ }
+ svg.onpointermove=e=>{if(e.pointerType!=='touch')show(nearest(e)??focus)};
+ svg.onclick=e=>{const p=nearest(e);if(p){show(p);link.click()}};
+ link.onclick=e=>{if(!current)return;e.preventDefault();window.dispatchEvent(new CustomEvent('inspect-fold',{detail:{a:current.a,b:current.b,from:figure.id}}))};
+ new ResizeObserver(render).observe(plane);
+ show(focus);
+}
+for (const figure of document.querySelectorAll<HTMLElement>('.scatter'))plot(figure).catch(()=>{figure.textContent='Couldn’t load the pairs. Reload this page to try again.'});
+</script>

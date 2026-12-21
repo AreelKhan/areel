@@ -1,0 +1,147 @@
+---
+interface Props {
+	duration: number;
+	label: string;
+}
+const { duration, label } = Astro.props;
+---
+  <div class="scrub" role="slider" tabindex="0" aria-label="Animation position" hidden>
+    <span class="track"><span class="fill"></span></span>
+    <span class="thumb"></span>
+  </div>
+  <button type="button" data-label={label} data-duration={duration} hidden aria-label={`Play ${label} animation`}>
+    <slot />
+    <span class="cue" aria-hidden="true">
+      <svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 1.5v9l8-4.5z" /></svg>
+      Play animation · {duration}s
+    </span>
+    <svg class="corner" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+      <path class="pause" d="M8 5v14M16 5v14" />
+      <path class="play" d="M6 4l13 8-13 8z" />
+      <path class="replay" d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
+    </svg>
+  </button>
+
+<style>
+  /* A 20px grab area around a 2px line; the negative margins keep the line
+     exactly where the top of the animation starts. */
+  .scrub {
+    --p: 0;
+    position: relative;
+    z-index: 1;
+    height: 20px;
+    margin: -9px 0;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .scrub:focus-visible {
+    outline: 1px dotted var(--dim);
+  }
+  .track {
+    position: absolute;
+    top: 9px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--rule);
+    transition: top .12s, height .12s;
+  }
+  .fill {
+    display: block;
+    width: calc(var(--p) * 100%);
+    height: 100%;
+    background: var(--dim);
+  }
+  .thumb {
+    position: absolute;
+    top: 5px;
+    left: calc(var(--p) * 100% - 5px);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--dim);
+    opacity: 0;
+    transition: opacity .12s;
+  }
+  .scrub:focus-visible .track, .scrub[data-dragging] .track {
+    top: 8px;
+    height: 4px;
+  }
+  .scrub:focus-visible .thumb, .scrub[data-dragging] .thumb {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    .scrub:hover .track { top: 8px; height: 4px; }
+    .scrub:hover .thumb { opacity: 1; }
+  }
+  button {
+    position: relative;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    border: 0;
+    padding: 0;
+    width: 100%;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not([hidden]) {
+    display: block;
+  }
+  button:focus-visible {
+    outline: 1px dotted var(--dim);
+  }
+  .cue {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.3em 1em 0.3em 0.85em;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.9em;
+    white-space: nowrap;
+    transition: background .15s, color .15s;
+  }
+  [data-state="ready"] .cue {
+    display: inline-flex;
+  }
+  .cue svg {
+    fill: currentColor;
+  }
+  @media (hover: hover) {
+    button:hover .cue, button:has(+ :hover) .cue {
+      background: var(--ink);
+      color: var(--bg);
+    }
+  }
+  .corner {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    fill: none;
+    stroke: var(--dim);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    opacity: 0;
+    transition: opacity .16s;
+  }
+  .corner path { display: none; }
+  [data-state="ready"] .corner { display: none; }
+  [data-state="running"] .pause, [data-state="paused"] .play, [data-state="ended"] .replay {
+    display: block;
+  }
+  button:focus-visible .corner, button:not([data-state="running"]) .corner {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    button:hover .corner, button:has(+ :hover) .corner { opacity: 1; }
+  }
+</style>

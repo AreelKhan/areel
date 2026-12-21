@@ -1,0 +1,101 @@
+.folding {
+	--a: #006d72;
+	--b: #bb4525;
+	--mark: #915b00;
+	--line: color-mix(in srgb, var(--ink) 13%, transparent);
+	--panel: color-mix(in srgb, var(--ink) 4%, var(--bg));
+	--sheet: #fff;
+	--sans: system-ui, -apple-system, sans-serif;
+	--mono: ui-monospace, Menlo, monospace;
+	margin: 1.9rem 0 2rem;
+	padding: 1.25rem 0;
+	border-block: 1px solid var(--line);
+	font: 0.84rem / 1.4 var(--sans);
+	font-variant-numeric: tabular-nums;
+	color: var(--ink);
+}
+:root[data-theme="dark"] .folding {
+	--a: #68d9d0;
+	--b: #ff986e;
+	--mark: #ffd066;
+	--sheet: #242424;
+}
+.folding button,
+.folding input {
+	color: inherit;
+	font: inherit;
+}
+.folding button {
+	background: none;
+	border: 0;
+	padding: 0;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+.folding button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.folding :focus-visible {
+	outline: 2px solid var(--a);
+	outline-offset: 2px;
+}
+.folding .muted {
+	color: var(--dim);
+}
+.folding .title {
+	font:
+		1.36rem / 1.2 "Times New Roman",
+		Tinos,
+		serif;
+}
+.folding .row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+.folding .num {
+	font: 0.8rem / 1.5 var(--mono);
+	font-variant-numeric: tabular-nums;
+}
+#compare [hidden],
+.folding [hidden] {
+	display: none;
+}
+@media (max-width: 520px) {
+	.folding {
+		font-size: 0.77rem;
+	}
+	.folding .num {
+		font-size: 0.74rem;
+	}
+	.folding .title {
+		font-size: 1.16rem;
+	}
+}
+
+.folding-equation {
+	font-size: min(1em, calc((100vw - 40px) / 20));
+}
+
+#an-aside-on-smoothness {
+	margin: 2.5em 0;
+	padding: 0.2em 0 0.2em 1.2em;
+	border-left: 2px solid var(--rule);
+	scroll-margin-top: 2em;
+	font-size: 0.9em;
+	line-height: 1.5;
+}
+#an-aside-on-smoothness h2 {
+	margin: 0 0 0.65em;
+	font-size: 1.1em;
+	font-weight: normal;
+	font-style: italic;
+}
+#an-aside-on-smoothness ul {
+	padding-left: 1.15em;
+}
+#an-aside-on-smoothness p:last-child {
+	margin-bottom: 0;
+}

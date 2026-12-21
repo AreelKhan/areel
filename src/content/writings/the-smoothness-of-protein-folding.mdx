@@ -1,0 +1,166 @@
+---
+title: "The smoothness of protein folding"
+date: "2026-11-19"
+tags: ["biology", "learning"]
+readTime: "7 min"
+---
+
+import Alignment from "@components/blog-assets/folding/Alignment.astro";
+import Nudge from "@components/blog-assets/folding/Nudge.astro";
+import Pairs from "@components/blog-assets/folding/Pairs.astro";
+import Explorer from "@components/blog-assets/folding/Explorer.astro";
+
+Recently, I’ve been interested in protein folding models like AlphaFold, Boltz, and Chai. I’m starting with the inputs and outputs of these models because only then can I understand the internals.
+
+My starting point is pretty simple. An amino acid chain goes in → a predicted protein structure comes out.
+
+This, of course, is an oversimplification. Different models, and even different versions of the same model, have different inputs and outputs. The inputs can include other molecules, evolutionary information, and environmental conditions. Their outputs can include the arrangement of interacting molecules, predictions of binding affinity, and estimates of confidence or uncertainty.
+
+I [decided a few weeks ago](/areel/writings/rekindling-an-old-interest/) that I’d experiment with learning things quickly and less rigorously than I usually do, so for now I’ll stick with my oversimplification.
+
+Here’s my oversimplification in math form.
+
+<div class="folding-equation">
+
+$$
+f(\text{amino acid chain}) = \text{folded protein}
+$$
+
+</div>
+
+In this representation, $f$ is the underlying function that maps an amino acid chain to a folded protein. We don’t know what $f$ is, but protein folding models like AlphaFold try to approximate it.
+
+## How smooth is $f$?
+
+My first question was whether similar amino acid chains lead to similar folded proteins. If I change a single amino acid in a chain, will the protein still fold into a similar shape?
+
+I’m essentially asking how smooth $f$ is.
+
+For example, $f(x) = x^2$ is smooth, but a cryptographic hash function isn’t.
+
+If I nudge $x$ a little in $x^2$, I can roughly predict where the output lands. But if I change one character in a string, its hash will usually change drastically. Knowing the old hash is useless for guessing the new one (in fact, if that weren’t true, it wouldn’t be a good hash function).
+
+<Nudge />
+
+On the spectrum of smoothness from $x^2$ to a hash function, where does our protein folding function fall? (I wrote [a little aside on what I mean by smoothness](#an-aside-on-smoothness).)
+
+Here’s my hypothesis. The protein folding function $f$ is smooth ⇒ similar amino acid chains fold into similar structures ⇒ you could predict how a new chain will fold by looking at similar chains whose folded structures you already know!
+
+I hope that by answering these questions, I’ll deepen my understanding of the input-output spaces of protein folding algorithms.
+
+## Is $f$ well defined?
+
+Before measuring smoothness, I figured I’d ask a simpler question. Is $f$ well defined? As in, will the same amino acid chain always fold into the same protein structure? The answer is, of course, no. That would be too simple.
+
+### Experimental conditions
+
+The same amino acid chain can fold into different structures depending on the environment.
+
+There are factors I could have predicted, like temperature, pH, and salinity, but I was really surprised to hear how complex other factors can get. The initial positions, orientations, and velocities of surrounding molecules, the rate at which the amino acid chain itself is synthesized, and even the space constraints imposed by surrounding cellular structures can all influence how the protein ends up folding.
+
+### Some realizations
+
+Learning about these factors hit me with a bunch of realizations.
+
+- Protein folding is really complex (took me long enough lol).
+- Answering my initial question about smoothness feels much more difficult now.
+- It was naive to reduce this extremely complicated transformation to a function of just the chain and expect everything to fall into place.
+- This is the perfect type of problem for large deep learning models like AlphaFold.
+
+## Adjusting my mental model
+
+Now I know that experimental conditions are another input to consider when modeling protein folding.
+
+And hey! My goal was to deepen my understanding of the input-output space of these models. Exploring smoothness helped me do exactly that. Now I appreciate why experimental conditions matter. Off to a good start.
+
+## Picking a dataset
+
+To answer my question, I’d ideally have a dataset with lots of different amino acid chains and their folded structures, all with experimental conditions held constant. Codex recommended two datasets, a [T4 lysozyme dataset](https://onlinelibrary.wiley.com/doi/10.1002/pro.94) and the [SPICE-Protein dataset](https://huggingface.co/datasets/SPICE-Protein/spice_protein).
+
+The T4 lysozyme dataset does a great job of holding experimental conditions constant, but it only covers variants of a single protein. (More control, less variety.)
+
+SPICE-Protein has a lot more variety. It has 45,228 structures! But the experimental conditions aren’t as well controlled. I filtered for the same pH and temperature during crystal growth. That still leaves a lot of other conditions unaccounted for. (Less control, more variety.)
+
+## Plotting similarity scores
+
+Here’s how I measured smoothness. I picked two amino acid chains, measured how similar they were (call it $x$), then measured how similar their folded structures were (call it $y$). That gives me a point $(x, y)$. Repeat that for every possible pair. And plot it. I’ll explain how I computed $x$ and $y$ below.
+
+You can click any dot to see the two proteins in 3D. For example, the red dot below compares [3C7Y](https://www.rcsb.org/structure/3C7Y) and [3CDR](https://www.rcsb.org/structure/3CDR). Their chains differ by just one amino acid.
+
+<Pairs sample="t4" />
+
+Before you try to make sense of this graph, look at the $x$- and $y$-axes. They both *start* above 0.97. A perfect match is 1.
+
+At first glance, it looks like similar amino acid chains folded into similar protein structures. But there’s a dangerous selection bias here. This study specifically looked at variants of T4 lysozyme. We didn’t start with a random set of similar-looking amino acid chains and then *find* that they ended up folding into similar shapes (that would have been a stronger result). We *started* with variants of a single protein and then found (*unsurprisingly*) that they tend to be similar.
+
+That’s expected. You wouldn’t buy a box of Oreos and then be surprised when there are Oreos inside.
+
+This was a bad dataset for answering such a broad question, and I’m surprised I didn’t realize it immediately. I could have removed this from the post but decided to keep it since it was part of my learning process.
+
+Let’s try the 132 chains in my SPICE-Protein sample instead.
+
+<Pairs sample="spice" />
+
+This result is a lot more interesting. Here’s what I found in this sample.
+
+- Usually, different inputs meant different outputs.
+- Sometimes, different inputs meant similar outputs.
+- Similar inputs always meant similar outputs.
+- I never saw similar inputs produce different outputs.
+
+I don’t know enough biology to say how well this dataset generalizes to all proteins. But if it does, then my hypothesis from above gains some credence.
+
+If similar amino acid chains tend to fold into similar protein structures, then when predicting how a new amino acid chain folds, wouldn’t it be useful to look up similar amino acid chains whose folded structures we already know?
+
+I wonder if modern protein folding models do this.
+
+<p style="font-size: 0.85em">EDIT — They do! AlphaFold 2 can use the known structures of related proteins as “templates” during inference.</p>
+
+### Measuring similarity between two amino acid chains
+
+Earlier, I computed $x$ (the similarity between two amino acid chains) and $y$ (the similarity between two folded protein structures) without explaining how I did it. Let’s get into that.
+
+An amino acid chain is usually represented as a string of characters, where each character stands for one amino acid. The simplest way to measure similarity would be to count how many characters differ.
+
+#### First problem — a single insertion can exaggerate the difference
+
+<Alignment />
+
+I inserted just one amino acid, but comparing the chains letter by letter gave me eight mismatches and a letter left over. Add a gap in the other chain and suddenly all ten original letters line up. There’s just one insertion. Apparently, this is called sequence alignment.
+
+#### Second problem — are all amino acids equally different?
+
+Turns out they aren’t. Amino acids vary in size, polarity, and how much they like water. I’d imagine that swapping an amino acid for one with similar traits would affect the final protein structure less than swapping it for one with very different traits.
+
+And there’s a lookup table for this! [BLOSUM62](https://pubmed.ncbi.nlm.nih.gov/1438297/) assigns similarity scores to pairs of amino acids based on how often they substitute for each other in evolutionarily related proteins. If two amino acids frequently substitute for each other, they likely behave similarly in protein folding.
+
+I used those scores to find the best alignment of the two entire chains, penalizing gaps. Then I divided the alignment score by the average of the two scores I got when I compared each chain to itself. Identical chains score 1. A bad enough alignment can score below 0.
+
+### Measuring similarity between two folded proteins
+
+Folded protein structures are really complicated, and I suspect figuring out the best way to measure the similarity between them would probably deserve an entire project of its own. So, in the spirit of [learning breadth-first](/areel/writings/rekindling-an-old-interest/), I had Codex pick an algorithm and treated it as a black box.
+
+We used [TM-align](https://pmc.ncbi.nlm.nih.gov/articles/PMC1084323/). Roughly speaking, you pick up one protein, rotate it, and move it around to see how well it overlaps with the other one.
+
+The resulting TM-score goes from 0 to 1. The closer to 1, the better the overlap. You get two scores depending on which chain’s length you use as the reference. I averaged them.
+
+## Pick two chains
+
+Finally, I wanted to visualize how input-output pairs compare, so I had Codex make the visualization below. It’s really fascinating to see how things line up. The four presets mirror the quadrants in the earlier graph.
+
+<Explorer />
+
+And that’s all! My main takeaway is that, in this sample, protein folding does look *smooth*. Very similar amino acid chains folded into fairly similar structures. I didn’t see a single pair of similar chains fold into very different structures. There are gaps in my reasoning, and my conclusion could be more rigorous, but that’s why I’m not a researcher.
+
+<aside id="an-aside-on-smoothness" aria-labelledby="smoothness-heading">
+  <h2 id="smoothness-heading">An aside on smoothness</h2>
+
+I’ve been hand-waving the definition of “smooth.” I mainly care about whether $f$ *looks* smooth. There are more rigorous ways to think about this.
+
+- *Differentiability.* One way to describe how smooth a function is in calculus is to ask how many times you can differentiate it before you run into trouble.
+- *Lipschitz continuity.* Can I put a fixed upper bound on how much the output changes relative to how much the input changes? The smaller that bound, the less the output can change for a given change in the input.
+- *Sensitivity.* If I change the input a little, how much does the output change?
+
+That last one is what I was trying to measure (kind of).
+
+</aside>

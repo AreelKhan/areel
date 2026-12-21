@@ -1,0 +1,65 @@
+---
+import "./figures.css";
+import "./explorer.css";
+---
+<section id="compare" class="folding" aria-label="Compare two protein chains">
+  <div class="row examples">
+    <div class="choices" role="group" aria-label="Example comparisons">
+      <button data-pair="3C7Y 3CDR" aria-pressed="true">Similar input, <span>similar output</span></button>
+      <button data-pair="4DC7 3N0D">Different input, <span>different output</span></button>
+      <button data-pair="3R2K 9E6X">Different input, <span>similar output</span></button>
+      <button aria-pressed="false">Similar input, <span>different output</span></button>
+    </div>
+    <a id="back-chart" href="#t4-pairs" hidden>↑ Back to graph</a>
+  </div>
+  <div class="sheet empty" role="status" hidden>There was no observed case of similar input, different output.</div>
+  <div class="sheet comparison">
+    <div class="pairpick">
+      {[0,1].map(()=><button class="pick" type="button" aria-haspopup="dialog" disabled>
+        <span class="row"><span class="name">T4 lysozyme</span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 6 5 5 5-5" stroke="currentColor" fill="none" stroke-width="1.6"/></svg></span>
+      </button>)}
+    </div>
+    <div id="structures">
+      <canvas tabindex="0" aria-label="Drag or use the arrow keys to rotate both structures. Use plus and minus to zoom."></canvas>
+      <span class="status" role="status">Loading the two structures…</span>
+    </div>
+    <div class="row tools">
+      <div class="switch row">
+        <button aria-pressed="true" id="split">Side by side</button>
+        <button aria-pressed="false" id="overlay">Overlay</button>
+      </div>
+      <div class="row zoom">
+        <button title="Zoom out" aria-label="Zoom out">−</button>
+        <button title="Zoom in" aria-label="Zoom in">+</button>
+        <button title="Reset view" aria-label="Reset view">↺</button>
+      </div>
+    </div>
+    <div class="scores" aria-live="polite">
+      {['Sequence similarity','Structural similarity'].map(title=><div>
+        <div class="row"><span>{title}</span><output>…</output></div>
+        <div class="track"><div></div></div>
+      </div>)}
+    </div>
+    <div class="row summary">
+      <button class="jump"></button>
+    </div>
+    <div class="letters">
+      <div class="chain-links">
+        <a target="_blank" rel="noreferrer" title="Open first structure in the Protein Data Bank"></a>
+        <a target="_blank" rel="noreferrer" title="Open second structure in the Protein Data Bank"></a>
+      </div>
+      <div class="pan" role="region" tabindex="0" aria-label="Aligned chains. Scroll horizontally to see more letters."></div>
+    </div>
+    <div class="map"><div class="bars"></div><div class="window"></div></div>
+  </div>
+  <dialog aria-labelledby="choose-title">
+    <div class="row"><span class="title" id="choose-title">Choose a chain</span><button type="button" class="close" aria-label="Close">×</button></div>
+    <input type="search" autocomplete="off" placeholder="Search by protein name" aria-label="Search proteins"/>
+    <button class="sort" type="button"></button>
+    <div class="results"></div>
+  </dialog>
+</section>
+<script>
+import {start} from './explorer';
+start();
+</script>

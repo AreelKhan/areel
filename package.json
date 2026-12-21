@@ -18,10 +18,12 @@
 		"astro": "^6.1.1",
 		"katex": "^0.16.45",
 		"rehype-katex": "^7.0.1",
-		"remark-math": "^6.0.0"
+		"remark-math": "^6.0.0",
+		"three": "^0.187.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.11",
+		"@types/three": "^0.187.0",
 		"husky": "^9.1.7",
 		"lint-staged": "^16.4.0"
 	},

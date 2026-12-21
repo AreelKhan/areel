@@ -1,0 +1,60 @@
+---
+import { createHash } from "node:crypto";
+import katex from "katex";
+import "./figures.css";
+
+const hashPoints = Array.from({ length: 101 }, (_, i) => {
+	const input = (i / 100).toFixed(2);
+	const sample =
+		createHash("sha256").update(input).digest().readUInt16BE() / 65535;
+	return [8 + 2.34 * i, 136 - 128 * sample].map((n) => n.toFixed(2)).join(",");
+}).join(" ");
+---
+
+<figure class="folding" id="nudge" aria-label="Comparing smoothness">
+  <div>
+    <div class="label"><i set:html={katex.renderToString("x^2")} /> <span>[smooth]</span></div>
+    <svg viewBox="0 0 250 144" role="img" aria-label="A continuous, gently rising curve">
+      <path d="M8 136 Q125 136 242 8" stroke-width="2.3" />
+    </svg>
+  </div>
+  <div>
+    <div class="label"><i set:html={katex.renderToString("\\operatorname{hash}(x)")} /> <span>[not smooth]</span></div>
+    <svg viewBox="0 0 250 144" role="img" aria-label="A jagged line connecting successive hash values">
+      <polyline points={hashPoints} stroke-width="1.3" />
+    </svg>
+  </div>
+</figure>
+
+<style>
+  figure {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5%;
+  }
+  figure > div:first-child { color: var(--a); }
+  figure > div:last-child { color: var(--b); }
+  .label {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    white-space: nowrap;
+    gap: 0.45rem;
+    margin-bottom: 0.65rem;
+  }
+  i { font: normal clamp(0.95rem, 3vw, 1.3rem) "Times New Roman", Tinos, serif; }
+  .label > span { font-size: clamp(0.7rem, 2.5vw, 0.8rem); }
+  @media (max-width: 390px) {
+    .label { gap: .25rem; }
+    i { font-size: .84rem; }
+    .label > span { font-size: .66rem; }
+  }
+  svg {
+    display: block;
+    width: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

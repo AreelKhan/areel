@@ -1,0 +1,193 @@
+---
+import "./figures.css";
+import AnimationControls from "../AnimationControls.astro";
+
+const chain = "MKTWLSGHPV";
+const position = 2;
+const rows = ["−", "A"].map(
+	(letter) => chain.slice(0, position) + letter + chain.slice(position),
+);
+---
+
+<figure id="alignment" data-phase="aligned">
+  <AnimationControls duration={12} label="sequence alignment" />
+  <div class="folding">
+    <div class="title">Add a gap opposite A</div>
+    <div class="diagram" aria-hidden="true">
+      {rows.map((row, i) => (
+        <div class:list={["chain", i ? "bottom" : "top"]}>
+          {Array.from(row, (letter, j) => (
+            <span class:list={["cell", { suffix: j > position, extra: j === position }]}>
+              <span>{letter}</span>
+            </span>
+          ))}
+        </div>
+      ))}
+      <div class="connectors">
+        {Array.from(rows[0], (_, j) => <span data-column={j}></span>)}
+      </div>
+    </div>
+  </div>
+  <figcaption>
+    Both chains start as {chain}. Inserting A after K in the second chain makes eight
+    letters look mismatched and leaves a letter at the end. A gap opposite A
+    lines up all ten original letters.
+  </figcaption>
+</figure>
+
+<style>
+  #alignment {
+    position: relative;
+    container-type: inline-size;
+    margin: 1.9rem 0 2rem;
+    scroll-margin-top: max(2rem, 50vh - 9rem);
+  }
+  .folding { margin: 0; border: none; padding-bottom: 3.85rem; }
+  #alignment:has(button:not([hidden])) .folding { cursor: pointer; }
+  #alignment :global(button) { position: absolute; inset: 0; height: 100%; pointer-events: none; }
+  #alignment :global(.cue), #alignment :global(.corner) { pointer-events: auto; }
+  .title { line-height: 1.3; text-align: center; }
+  [data-phase="start"] .diagram { transform: translateX(calc(50% / 11)); }
+  .diagram {
+    position: relative;
+    width: min(100%, 31rem);
+    margin: 2rem auto 1.55rem;
+    transition: transform .75s cubic-bezier(.22,.8,.22,1);
+    --size: clamp(1rem, 4.9cqi, 1.5rem);
+    --link: clamp(1.8rem, 7cqi, 2.4rem);
+  }
+  .chain, .connectors { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); }
+  .top { margin-bottom: var(--link); }
+  .cell {
+    display: grid;
+    place-items: center;
+    transition: transform .75s cubic-bezier(.22,.8,.22,1);
+  }
+  .cell span {
+    display: grid;
+    place-items: center;
+    width: 89%;
+    height: clamp(2rem, 8cqi, 2.9rem);
+    border-radius: .32rem;
+    font: 500 var(--size)/1 var(--mono);
+    color: var(--a);
+    background: color-mix(in srgb, currentColor 9%, transparent);
+    transition: color .22s, background-color .22s;
+  }
+  .connectors {
+    position: absolute;
+    top: 50%;
+    width: 100%;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .connectors span {
+    display: grid;
+    place-items: center;
+    height: var(--link);
+    color: var(--a);
+  }
+  .connectors span::before {
+    content: "";
+    height: 55%;
+    width: 1px;
+    background: currentColor;
+    opacity: .6;
+  }
+  .connectors .wrong::before {
+    content: "×";
+    background: none;
+    font: var(--size)/1 var(--sans);
+    height: auto;
+    width: auto;
+    color: var(--b);
+    opacity: 1;
+  }
+  .connectors .missing::before { content: "+"; color: var(--mark); }
+  .connectors .blank::before { opacity: 0; }
+  .cell.wrong span { color: var(--b); }
+  .cell.extra span { color: var(--mark); }
+  .top .extra span { border: 1px dashed currentColor; }
+  .extra { transition: opacity .4s, transform .58s cubic-bezier(.2,.75,.3,1); }
+  [data-phase="start"] .bottom .suffix,
+  :is([data-phase="start"], [data-phase="space"], [data-phase="insert"], [data-phase="compare"]) .top .suffix {
+    transform: translateX(-100%);
+  }
+  :is([data-phase="start"], [data-phase="space"]) .bottom .extra {
+    transform: translateY(90%);
+    opacity: 0;
+    user-select: none;
+  }
+  figure:not([data-phase="aligned"]) .top .extra {
+    transform: translateY(-65%);
+    opacity: 0;
+    user-select: none;
+  }
+  figcaption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  @media (max-width:450px) {
+    #alignment .title { font-size:1.08rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .diagram, .cell, .cell span { transition: none; }
+  }
+  [data-instant] .diagram, [data-instant] .cell, [data-instant] .cell span { transition:none; }
+</style>
+
+<script>
+  import { setupPlayback } from "../playback";
+
+  const figure = document.querySelector<HTMLElement>("#alignment")!;
+  const title = figure.querySelector(".title")!;
+  const connectors = [...figure.querySelectorAll(".connectors span")];
+  const topRow = [...figure.querySelectorAll(".top .cell")];
+  const bottomRow = [...figure.querySelectorAll(".bottom .cell")];
+  const insertAt = bottomRow.findIndex(el => el.classList.contains("extra"));
+  const last = connectors.length - 1;
+  let painted = "";
+
+  function paint(elapsed: number) {
+    const phase = elapsed < 2100 ? "start" : elapsed < 3200 ? "space" :
+      elapsed < 4800 ? "insert" : elapsed < 9900 ? "compare" :
+      elapsed < 10800 ? "shift" : "aligned";
+    const count = phase === "compare" ? Math.min(last - insertAt + 1, 1 + Math.floor((elapsed - 4800) / 300)) : 0;
+    const key = phase + count;
+    if (painted === key) return;
+    painted = key;
+    figure.dataset.phase = phase;
+    title.textContent = {
+      start: "Two identical chains",
+      space: "Make room after K",
+      insert: "Insert an A",
+      compare: "Compare by index",
+      shift: "Add a gap opposite A",
+      aligned: "Add a gap opposite A"
+    }[phase];
+    for (const [j,link] of connectors.entries()) {
+      const compared = j >= insertAt && j < insertAt + count;
+      const match = j < insertAt || (phase === "start" && j < last) || (phase === "aligned" && j !== insertAt);
+      const extra = (phase === "aligned" && j === insertAt) || (compared && j === last);
+      link.className = extra ? "wrong missing" : compared ? "wrong" : match ? "" : "blank";
+      bottomRow[j].classList.toggle("wrong", compared && j !== insertAt);
+      // The upper suffix occupies the previous column until the gap opens.
+      topRow[j].classList.toggle("wrong", j > insertAt && j <= insertAt + count);
+    }
+  }
+
+  // Keep the letters selectable even though a tap anywhere toggles playback.
+  figure.querySelector(".folding")!.addEventListener("click", () => {
+    if (window.getSelection()?.isCollapsed) figure.querySelector("button")!.click();
+  });
+
+  setupPlayback(figure, {
+    draw(seconds, started, seeking) {
+      if (!started || seeking) {
+        figure.dataset.instant = "";
+        paint(seconds * 1000);
+        figure.getBoundingClientRect();
+        delete figure.dataset.instant;
+      } else {
+        paint(seconds * 1000);
+      }
+    }
+  });
+</script>
