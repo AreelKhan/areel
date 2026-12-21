@@ -6,9 +6,13 @@
     <span class="track"><span class="fill"></span></span>
     <span class="thumb"></span>
   </div>
-  <button type="button" hidden aria-label="Pause animation">
+  <button type="button" hidden aria-label="Play depth-first search animation">
     <canvas aria-hidden="true"></canvas>
-    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+    <span class="cue" aria-hidden="true">
+      <svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 1.5v9l8-4.5z" /></svg>
+      Play animation · 30s
+    </span>
+    <svg class="corner" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
       <path class="pause" d="M8 5v14M16 5v14" />
       <path class="play" d="M6 4l13 8-13 8z" />
       <path class="replay" d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
@@ -120,7 +124,36 @@
   button:focus-visible {
     outline: 1px dotted var(--dim);
   }
-  svg {
+  .cue {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.3em 1em 0.3em 0.85em;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.9em;
+    white-space: nowrap;
+    transition: background .15s, color .15s;
+  }
+  [data-state="ready"] .cue {
+    display: inline-flex;
+  }
+  .cue svg {
+    fill: currentColor;
+  }
+  @media (hover: hover) {
+    button:hover .cue {
+      background: var(--ink);
+      color: var(--bg);
+    }
+  }
+  .corner {
     position: absolute;
     right: 2px;
     bottom: 2px;
@@ -132,15 +165,16 @@
     opacity: 0;
     transition: opacity .16s;
   }
-  path { display: none; }
+  .corner path { display: none; }
+  [data-state="ready"] .corner { display: none; }
   [data-state="running"] .pause, [data-state="paused"] .play, [data-state="ended"] .replay {
     display: block;
   }
-  button:focus-visible svg, button:not([data-state="running"]) svg {
+  button:focus-visible .corner, button:not([data-state="running"]) .corner {
     opacity: 1;
   }
   @media (hover: hover) {
-    button:hover svg { opacity: 1; }
+    button:hover .corner { opacity: 1; }
   }
   .description {
     position: absolute;
@@ -159,6 +193,8 @@
   const hold = 2.5;
   const fade = 0.8;
   const cycle = duration + hold;
+  // Until the reader presses play, show the moment both terms first turn red.
+  const poster = 4.2;
 
   class ReadingDetour extends HTMLElement {
     private cleanup?: () => void;
@@ -171,9 +207,9 @@
       const context = canvas.getContext("2d");
       if (!context) return;
 
-      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-      let elapsed = reduced.matches ? duration : 0;
-      let paused = reduced.matches;
+      let started = false;
+      let elapsed = 0;
+      let paused = true;
       let inView = false;
       let frame = 0;
       let previous = 0;
@@ -182,7 +218,7 @@
       let paint: ((seconds: number) => void) | undefined;
       const render = () => {
         const shown = Math.min(elapsed, duration);
-        paint?.(shown);
+        paint?.(started ? shown : poster);
         scrub.style.setProperty("--p", String(shown / duration));
         canvas.style.opacity = String(Math.min(1, (cycle - elapsed) / fade));
         // Screen readers announce every change to a focused slider, so only once a second.
@@ -206,8 +242,8 @@
       const update = () => {
         cancelAnimationFrame(frame);
         const ended = paused && elapsed >= duration;
-        button.dataset.state = ended ? "ended" : paused ? "paused" : "running";
-        const action = ended ? "Replay" : paused ? "Resume" : "Pause";
+        button.dataset.state = !started ? "ready" : ended ? "ended" : paused ? "paused" : "running";
+        const action = !started ? "Play" : ended ? "Replay" : paused ? "Resume" : "Pause";
         button.setAttribute("aria-label", action + " depth-first search animation");
         if (paused || dragging || !inView || document.hidden) return;
         previous = performance.now();
@@ -223,12 +259,14 @@
       };
 
       const toggle = () => {
-        if (paused && elapsed >= duration) elapsed = 0;
+        if (!started) started = true;
+        else if (paused && elapsed >= duration) elapsed = 0;
         paused = !paused;
         render();
         update();
       };
       const seek = (seconds: number) => {
+        started = true;
         elapsed = Math.max(0, Math.min(duration, seconds));
         render();
         update();
@@ -264,20 +302,10 @@
         else return;
         event.preventDefault();
       };
-      const motion = () => {
-        if (reduced.matches) {
-          elapsed = duration;
-          paused = true;
-          render();
-          update();
-        }
-      };
       const visibility = new IntersectionObserver(([entry]) => {
-        // On short landscape screens the whole diagram may not fit at once.
-        inView = entry.intersectionRatio >= .65 ||
-          entry.intersectionRect.height >= innerHeight * .75;
+        inView = entry.intersectionRatio >= .25;
         update();
-      }, { threshold: [0, .25, .5, .65, .75, 1] });
+      }, { threshold: [0, .25, 1] });
       const size = new ResizeObserver(layout);
       // The canvas reads its colors once per layout, so redraw when the theme flips.
       const theme = new MutationObserver(layout);
@@ -300,7 +328,6 @@
       scrub.addEventListener("lostpointercapture", release, { signal });
       scrub.addEventListener("keydown", key, { signal });
       theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
-      reduced.addEventListener("change", motion);
       document.addEventListener("visibilitychange", update);
       document.fonts.addEventListener("loadingdone", layout);
       this.cleanup = () => {
@@ -310,7 +337,6 @@
         button.removeEventListener("click", toggle);
         listening.abort();
         theme.disconnect();
-        reduced.removeEventListener("change", motion);
         document.removeEventListener("visibilitychange", update);
         document.fonts.removeEventListener("loadingdone", layout);
       };
