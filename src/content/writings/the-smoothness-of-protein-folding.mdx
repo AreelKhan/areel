@@ -10,15 +10,15 @@ import Nudge from "@components/blog-assets/folding/Nudge.astro";
 import Pairs from "@components/blog-assets/folding/Pairs.astro";
 import Explorer from "@components/blog-assets/folding/Explorer.astro";
 
-Recently, I’ve been interested in protein folding models like AlphaFold, Boltz, and Chai. I’m starting with the inputs and outputs of these models because only then can I understand the internals.
+Recently, I’ve been interested in protein folding models like AlphaFold, Boltz, and Chai. I’m starting by understanding the inputs and outputs of these models because only then can I tackle the internals.
 
-My starting point is pretty simple. An amino acid chain goes in → a predicted protein structure comes out.
+My starting understanding is pretty simple: an amino acid chain goes in → a predicted protein structure comes out.
 
 This, of course, is an oversimplification. Different models, and even different versions of the same model, have different inputs and outputs. The inputs can include other molecules, evolutionary information, and environmental conditions. Their outputs can include the arrangement of interacting molecules, predictions of binding affinity, and estimates of confidence or uncertainty.
 
 I [decided a few weeks ago](/areel/writings/rekindling-an-old-interest/) that I’d experiment with learning things quickly and less rigorously than I usually do, so for now I’ll stick with my oversimplification.
 
-Here’s my oversimplification in math form.
+Here’s my oversimplification formalized:
 
 <div class="folding-equation">
 
@@ -44,9 +44,9 @@ If I nudge $x$ a little in $x^2$, I can roughly predict where the output lands. 
 
 On the spectrum of smoothness from $x^2$ to a hash function, where does our protein folding function fall? (I wrote [a little aside on what I mean by smoothness](#an-aside-on-smoothness).)
 
-Here’s my hypothesis. The protein folding function $f$ is smooth ⇒ similar amino acid chains fold into similar structures ⇒ you could predict how a new chain will fold by looking at similar chains whose folded structures you already know!
+At this point, I formed a hypothesis: if the protein folding function $f$ is smooth, then similar amino acid chains must *usually* fold into similar structures. That means that when predicting how a new chain will fold, you could use similar chains whose folded structures you already know to inform your prediction.
 
-I hope that by answering these questions, I’ll deepen my understanding of the input-output spaces of protein folding algorithms.
+The rest of this post is me thinking about and answering these types of questions in hopes that it will deepen my understanding of the input-output spaces of protein folding algorithms.
 
 ## Is $f$ well defined?
 
@@ -56,7 +56,7 @@ Before measuring smoothness, I figured I’d ask a simpler question. Is $f$ well
 
 The same amino acid chain can fold into different structures depending on the environment.
 
-There are factors I could have predicted, like temperature, pH, and salinity, but I was really surprised to hear how complex other factors can get. The initial positions, orientations, and velocities of surrounding molecules, the rate at which the amino acid chain itself is synthesized, and even the space constraints imposed by surrounding cellular structures can all influence how the protein ends up folding.
+There are factors I could have predicted, like temperature, pH, and salinity, but I was really surprised to see how complex other factors get. The initial positions, orientations, and velocities of surrounding molecules, the rate at which the amino acid chain itself is synthesized, and even the space constraints imposed by surrounding cellular structures can all influence how the protein ends up folding.
 
 ### Some realizations
 
@@ -71,7 +71,7 @@ Learning about these factors hit me with a bunch of realizations.
 
 Now I know that experimental conditions are another input to consider when modeling protein folding.
 
-And hey! My goal was to deepen my understanding of the input-output space of these models. Exploring smoothness helped me do exactly that. Now I appreciate why experimental conditions matter. Off to a good start.
+And hey! My goal was to deepen my understanding of the input-output space of these models. Modeling protein folding as a function helped me appreciate why experimental conditions matter. Off to a good start.
 
 ## Picking a dataset
 
@@ -91,30 +91,30 @@ You can click any dot to see the two proteins in 3D. For example, the red dot be
 
 Before you try to make sense of this graph, look at the $x$- and $y$-axes. They both *start* above 0.97. A perfect match is 1.
 
-At first glance, it looks like similar amino acid chains folded into similar protein structures. But there’s a dangerous selection bias here. This study specifically looked at variants of T4 lysozyme. We didn’t start with a random set of similar-looking amino acid chains and then *find* that they ended up folding into similar shapes (that would have been a stronger result). We *started* with variants of a single protein and then found (*unsurprisingly*) that they tend to be similar.
+A naive interpretation could be that similar amino acid chains folded into similar protein structures. But there’s a dangerous selection bias here. This study specifically looked at variants of T4 lysozyme. We didn’t start with a random set of similar-looking amino acid chains and then *find* that they ended up folding into similar shapes (that would have been a stronger result). We *started* with variants of a single protein and then found (*unsurprisingly*) that they tend to be similar.
 
-That’s expected. You wouldn’t buy a box of Oreos and then be surprised when there are Oreos inside.
+That’s expected. You wouldn’t buy a box of Oreos and be surprised when you find Oreos inside.
 
 This was a bad dataset for answering such a broad question, and I’m surprised I didn’t realize it immediately. I could have removed this from the post but decided to keep it since it was part of my learning process.
 
-Let’s try the 132 chains in my SPICE-Protein sample instead.
+Let’s try the SPICE-Protein sample instead.
 
 <Pairs sample="spice" />
 
 This result is a lot more interesting. Here’s what I found in this sample.
 
-- Usually, different inputs meant different outputs.
-- Sometimes, different inputs meant similar outputs.
-- Similar inputs always meant similar outputs.
-- I never saw similar inputs produce different outputs.
+- Usually: different inputs meant different outputs.
+- Sometimes: different inputs meant similar outputs.
+- Always: similar inputs meant similar outputs.
+- Never: similar inputs meant different outputs.
 
 I don’t know enough biology to say how well this dataset generalizes to all proteins. But if it does, then my hypothesis from above gains some credence.
 
-If similar amino acid chains tend to fold into similar protein structures, then when predicting how a new amino acid chain folds, wouldn’t it be useful to look up similar amino acid chains whose folded structures we already know?
+If similar amino acid chains tend to fold into similar protein structures, then when we’re predicting how a new amino acid chain folds, it could be useful to look up similar amino acid chains whose folded structures we already know.
 
 I wonder if modern protein folding models do this.
 
-<p style="font-size: 0.85em">EDIT — They do! AlphaFold 2 can use the known structures of related proteins as “templates” during inference.</p>
+<p style="font-size: 0.85em">EDIT: They do! AlphaFold 2 can use the known structures of related proteins as “templates” during inference.</p>
 
 ### Measuring similarity between two amino acid chains
 
@@ -126,13 +126,13 @@ An amino acid chain is usually represented as a string of characters, where each
 
 <Alignment />
 
-I inserted just one amino acid, but comparing the chains letter by letter gave me eight mismatches and a letter left over. Add a gap in the other chain and suddenly all ten original letters line up. There’s just one insertion. Apparently, this is called sequence alignment.
+Even though I inserted just a single amino acid, the shift caused 8 mismatches. This exaggerates the difference. Adding a gap in the other chain brings the mismatch count back to 1.
 
 #### Second problem — are all amino acids equally different?
 
-Turns out they aren’t. Amino acids vary in size, polarity, and how much they like water. I’d imagine that swapping an amino acid for one with similar traits would affect the final protein structure less than swapping it for one with very different traits.
+Turns out they aren’t. Amino acids vary in size, polarity, and hydrophobicity. I’d imagine that swapping an amino acid for one with similar traits would affect the final protein structure less than swapping it for one with very different traits.
 
-And there’s a lookup table for this! [BLOSUM62](https://pubmed.ncbi.nlm.nih.gov/1438297/) assigns similarity scores to pairs of amino acids based on how often they substitute for each other in evolutionarily related proteins. If two amino acids frequently substitute for each other, they likely behave similarly in protein folding.
+But someone made a lookup table for this! [BLOSUM62](https://pubmed.ncbi.nlm.nih.gov/1438297/) assigns similarity scores to pairs of amino acids based on how often they substitute for each other in evolutionarily related proteins. If two amino acids frequently substitute for each other, they likely behave similarly in protein folding.
 
 I used those scores to find the best alignment of the two entire chains, penalizing gaps. Then I divided the alignment score by the average of the two scores I got when I compared each chain to itself. Identical chains score 1. A bad enough alignment can score below 0.
 
@@ -147,6 +147,8 @@ The resulting TM-score goes from 0 to 1. The closer to 1, the better the overlap
 ## Pick two chains
 
 Finally, I wanted to visualize how input-output pairs compare, so I had Codex make the visualization below. It’s really fascinating to see how things line up. The four presets mirror the quadrants in the earlier graph.
+
+You can select any two amino acid chains in the dataset and compare them. Play around for a few minutes. It’s fun!
 
 <Explorer />
 
